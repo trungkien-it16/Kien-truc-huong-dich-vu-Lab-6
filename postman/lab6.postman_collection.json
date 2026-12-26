@@ -1,0 +1,515 @@
+{
+  "info": {
+    "name": "Bai thuc hanh 6",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "auth",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "product",
+      "value": "http://localhost:8001"
+    },
+    {
+      "key": "order",
+      "value": "http://localhost:8002"
+    },
+    {
+      "key": "report",
+      "value": "http://localhost:8003"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Dang nhap lay JWT",
+      "request": {
+        "method": "POST",
+        "url": "{{auth}}/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"userName\": \"admin\", \"password\": \"MTIzNDU2\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "pm.collectionVariables.set('token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Chon san pham",
+      "request": {
+        "method": "GET",
+        "url": "{{product}}/products",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "const p = pm.response.json().find(x => x.quantity >= 2);",
+              "pm.test('Con hang', () => pm.expect(p).to.exist);",
+              "pm.collectionVariables.set('product_id', p.id);",
+              "pm.collectionVariables.set('new_qty', p.quantity - 2);",
+              "pm.collectionVariables.set('revenue', p.price * 2);",
+              "pm.collectionVariables.set('cost', p.cost_price * 2);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Tao don hang",
+      "request": {
+        "method": "POST",
+        "url": "{{order}}/orders",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"customer_name\": \"Nguyen Van A\", \"customer_email\": \"a@example.com\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+              "pm.collectionVariables.set('order_id', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Them san pham vao don",
+      "request": {
+        "method": "POST",
+        "url": "{{order}}/order_items",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"order_id\": {{order_id}}, \"items\": [{\"product_id\": {{product_id}}, \"quantity\": 2}]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+              "pm.test('Tong tien', () => pm.expect(pm.response.json().total_amount).to.eql(Number(pm.collectionVariables.get('revenue'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Cap nhat so luong san pham",
+      "request": {
+        "method": "PUT",
+        "url": "{{product}}/products/{{product_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"quantity\": {{new_qty}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "pm.test('Ton kho', () => pm.expect(pm.response.json().quantity).to.eql(Number(pm.collectionVariables.get('new_qty'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Thanh toan",
+      "request": {
+        "method": "PUT",
+        "url": "{{order}}/orders/{{order_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\": \"paid\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Van chuyen",
+      "request": {
+        "method": "PUT",
+        "url": "{{order}}/orders/{{order_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\": \"shipping\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Hoan thanh",
+      "request": {
+        "method": "PUT",
+        "url": "{{order}}/orders/{{order_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\": \"completed\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Tao bao cao don hang",
+      "request": {
+        "method": "POST",
+        "url": "{{report}}/reports/orders",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"order_id\": {{order_id}}, \"items\": [{\"product_id\": {{product_id}}, \"total_sold\": 2, \"revenue\": {{revenue}}, \"cost\": {{cost}}}]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Tao bao cao san pham",
+      "request": {
+        "method": "POST",
+        "url": "{{report}}/reports/products",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"order_id\": {{order_id}}, \"items\": [{\"product_id\": {{product_id}}, \"total_sold\": 2, \"revenue\": {{revenue}}, \"cost\": {{cost}}}]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Thong ke don hang",
+      "request": {
+        "method": "GET",
+        "url": "{{report}}/reports/orders",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Thong ke mot don",
+      "request": {
+        "method": "GET",
+        "url": "{{report}}/reports/orders/{{order_id}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              "pm.test('Loi nhuan', () => pm.expect(pm.response.json().total_profit).to.eql(pm.collectionVariables.get('revenue') - pm.collectionVariables.get('cost')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Thong ke san pham",
+      "request": {
+        "method": "GET",
+        "url": "{{report}}/reports/products",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Thong ke mot san pham",
+      "request": {
+        "method": "GET",
+        "url": "{{report}}/reports/products/{{product_id}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Loi: khong co token",
+      "request": {
+        "method": "GET",
+        "url": "{{product}}/products",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Loi: vuot ton kho",
+      "request": {
+        "method": "POST",
+        "url": "{{order}}/orders",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"customer_name\": \"B\", \"customer_email\": \"b@example.com\", \"items\": [{\"product_id\": {{product_id}}, \"quantity\": 999999}]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Loi: doi trang thai don da hoan thanh",
+      "request": {
+        "method": "PUT",
+        "url": "{{order}}/orders/{{order_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\": \"pending\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Loi: bao cao sai doanh thu",
+      "request": {
+        "method": "POST",
+        "url": "{{report}}/reports/orders",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"order_id\": {{order_id}}, \"items\": [{\"product_id\": {{product_id}}, \"total_sold\": 2, \"revenue\": 1, \"cost\": {{cost}}}]}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
