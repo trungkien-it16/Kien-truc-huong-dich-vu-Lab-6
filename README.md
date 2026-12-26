@@ -1,12 +1,12 @@
 # Bài thực hành 6 - Kết nối quy trình và kiểm thử dịch vụ
 
-| Thành phần | Cổng | Dùng lại từ |
-|---|---|---|
-| auth_service (JWT) | 8000 | Bài 1, 2 |
-| product_service | 8001 | Bài 3 |
-| order_service | 8002 | Bài 4 |
-| report_service | 8003 | Bài 5 |
-| client | 5500 | Bài 6 |
+| Thành phần | Cổng | 
+|---|---|
+| auth_service (JWT) | 8000 |
+| product_service | 8001 |
+| order_service | 8002 |
+| report_service | 8003 |
+| client | 5500 |
 
 Swagger của mỗi service: http://localhost:<cổng>/docs
 
@@ -17,7 +17,6 @@ Cần Python 3.10 trở lên.
     venv\Scripts\activate
     pip install -r requirements.txt
 
-Trên macOS/Linux dùng `source venv/bin/activate`.
 
 Trong từng thư mục service:
 
